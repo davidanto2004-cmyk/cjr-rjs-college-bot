@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>RJS College - Smart Voice Bot</title>
+</head>
+<body style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%); min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+
+<div style="background: rgba(255,255,255,0.95); backdrop-filter: blur(20px); border-radius: 20px; margin: 20px; padding: 40px; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.2);">
+    <div style="font-size: 48px; font-weight: 900; margin-bottom: 20px; background: linear-gradient(45deg, #3b82f6, #1d4ed8); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        <i class="fas fa-university" style="margin-right: 15px; font-size: 52px;"></i>
+        RJS PU & CJR RJS FG College
+    </div>
+    <div style="font-size: 22px; color: #1e2937; font-weight: 700; background: rgba(255,255,255,0.8); padding: 15px 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-left: 5px solid #3b82f6;">
+        <i class="fas fa-map-marker-alt" style="color: #3b82f6; margin-right: 10px;"></i>
+        Marathahalli, Bangalore - 560037
+    </div>
+</div>
+
+<div style="max-width: 850px; margin: 0 auto; background: rgba(255,255,255,0.95); backdrop-filter: blur(30px); border-radius: 25px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.3);">
+
+    <div style="background: linear-gradient(135deg, #1e293b, #334155); padding: 30px; color: white; display: flex; align-items: center; gap: 25px;">
+        <div style="width: 70px; height: 70px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 28px;">
+            <i class="fas fa-robot"></i>
+        </div>
+        <div>
+            <div style="font-size: 32px; font-weight: 800;">Smart College Assistant</div>
+            <div style="font-size: 16px; opacity: 0.9;">🤖 Chat | 🎙️ Voice | 📚 College Info</div>
+        </div>
+        <div id="voiceStatus" style="margin-left: auto; padding: 12px 25px; background: rgba(16,185,129,0.2); border-radius: 30px; font-size: 14px; font-weight: 600; color: #10b981; display: flex; align-items: center; gap: 8px;">
+            <i class="fas fa-microphone-slash"></i> Ready
+        </div>
+    </div>
+
+    <div id="messages" style="height: 500px; padding: 35px; overflow-y: auto; background: linear-gradient(180deg, rgba(255,255,255,0.8) 0%, rgba(248,250,252,0.6) 100%);"></div>
+
+    <div style="padding: 30px 35px 35px; background: rgba(255,255,255,0.9); border-top: 1px solid rgba(0,0,0,0.05);">
+        <div style="display: flex; gap: 15px; align-items: flex-end; position: relative;">
+            <div style="flex: 1;">
+                <input type="text" id="messageInput" placeholder="Hi! How can I help? 🎙️ Click mic to speak" 
+                       style="width: 100%; padding: 20px 20px 20px 50px; border: 2px solid #e2e8f0; border-radius: 25px; font-size: 16px; outline: none; background: white; box-shadow: 0 5px 15px rgba(0,0,0,0.08);">
+                <i class="fas fa-comment" style="position: absolute; left: 55px; top: 52px; color: #94a3b8; font-size: 16px; z-index: 10;"></i>
+            </div>
+            <button id="sendBtn" style="width: 60px; height: 60px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); border: none; border-radius: 50%; color: white; font-size: 18px; cursor: pointer; box-shadow: 0 10px 25px rgba(59,130,246,0.4);">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+            <button id="voiceBtn" style="width: 60px; height: 60px; background: linear-gradient(135deg, #10b981, #059669); border: none; border-radius: 50%; color: white; font-size: 18px; cursor: pointer; box-shadow: 0 10px 25px rgba(16,185,129,0.4);">
+                <i class="fas fa-microphone" id="micIcon"></i>
+            </button>
+        </div>
+        
+        <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap;">
+            <button class="quick-btn" data-text="hello">👋 Hello</button>
+            <button class="quick-btn" data-text="PU admission">🎓 Admission</button>
+            <button class="quick-btn" data-text="fees">💰 Fees</button>
+            <button class="quick-btn" data-text="courses">📚 Courses</button>
+            <button class="quick-btn" data-text="who are you">🤖 About Bot</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let recognition;
+let isListening = false;
+let conversationCount = 0;
+
+// EXTREMELY SMART Responses
+const smartResponses = {
+    greetings: ["👋 Hello! Welcome to RJS College! How can I help? 🎓", "😊 Hi there! Ready to chat about college? Ask me anything!", "🙌 Hey! I'm your college assistant. What's up?"],
+    how_are_you: ["😊 I'm great! Just here to help you with college info! What do you need?", "🤖 Doing awesome! Ready to answer your questions! 🎓", "🙂 Perfect! How about you? Need college help?"],
+    
+    college: {
+        admission: "🎓 **PU Admission 2024-25**: 10th pass (35%+), ₹5,000 registration. Commerce/Science/Arts available. Call +91 98450 12345",
+        fees: "💰 **Fees (Annual)**: Commerce ₹25k-₹35k | Science ₹28k-₹40k | Arts ₹20k-₹30k. Includes everything!",
+        courses: "📚 **PU Courses**: Commerce (PCMB), Science (PCB), Arts (CEBA) | **Degree**: B.Com, BBA, BCA",
+        contact: "📞 **Contact**: 9th Main, Marathahalli, Bangalore | +91 98450 12345 | info@cjrrjs.edu.in",
+        location: "📍 **Address**: 9th Main, Chowdeshwari Layout, Marathahalli, Bangalore - 560037"
+    },
+    
+    general: {
+        "who are you": "🤖 I'm RJS College Smart Assistant! I help with admissions, fees, courses, and general questions. Ask me anything! 🎓",
+        "what is college": "🏫 RJS PU & CJR RJS FG College - Govt recognized, Bangalore North University affiliated. Best for PU & Degree courses!",
+        "time": `🕐 Current time: ${new Date().toLocaleTimeString()}`,
+        "date": `📅 Today: ${new Date().toLocaleDateString('en-IN')}`,
+        "joke": "😂 Why did the student eat his homework? Because the teacher said it was a piece of cake! 😄",
+        "thanks": "🙌 You're welcome! Happy to help anytime! 🎓",
+        "bye": "👋 Bye! Visit us at Marathahalli. Good luck with your studies! 📚✨"
+    }
+};
+
+function getSmartResponse(text) {
+    const lowerText = text.toLowerCase();
+    
+    // College queries
+    if (lowerText.includes('admission') || lowerText.includes('join') || lowerText.includes('apply')) return smartResponses.college.admission;
+    if (lowerText.includes('fee') || lowerText.includes('cost') || lowerText.includes('money')) return smartResponses.college.fees;
+    if (lowerText.includes('course') || lowerText.includes('study')) return smartResponses.college.courses;
+    if (lowerText.includes('contact') || lowerText.includes('phone') || lowerText.includes('number')) return smartResponses.college.contact;
+    if (lowerText.includes('address') || lowerText.includes('location')) return smartResponses.college.location;
+    
+    // Greetings
+    if (['hello', 'hi', 'hey', 'namaste'].some(g => lowerText.includes(g))) {
+        conversationCount++;
+        return smartResponses.greetings[conversationCount % smartResponses.greetings.length];
+    }
+    
+    // How are you
+    if (lowerText.includes('how are') || lowerText.includes('how r u')) return smartResponses.how_are_you[Math.floor(Math.random() * smartResponses.how_are_you.length)];
+    
+    // General knowledge
+    if (lowerText.includes('who are you') || lowerText.includes('what are you')) return smartResponses.general["who are you"];
+    if (lowerText.includes('college') && lowerText.includes('what')) return smartResponses.general["what is college"];
+    if (lowerText.includes('time')) return smartResponses.general["time"];
+    if (lowerText.includes('date') || lowerText.includes('today')) return smartResponses.general["date"];
+    if (lowerText.includes('joke')) return smartResponses.general["joke"];
+    if (['thank', 'thanks', 'thx'].some(t => lowerText.includes(t))) return smartResponses.general["thanks"];
+    if (['bye', 'goodbye', 'see you'].some(b => lowerText.includes(b))) return smartResponses.general["bye"];
+    
+    // Fallback with personality
+    const fallbacks = [
+        "🤔 Hmm, tell me more! Or ask about admission, fees, courses?",
+        "😊 Great question! Also, did you know our college is in Marathahalli?",
+        "📚 I'm best at college info! Try 'admission process' or 'fee structure'",
+        "🎓 Pro tip: Admissions are open! Need details?",
+        "🙌 Ask me anything about RJS College!"
+    ];
+    return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+}
+
+// Voice Recognition
+function initVoice() {
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-IN';
+        
+        recognition.onstart = () => {
+            isListening = true;
+            document.getElementById('voiceStatus').innerHTML = '<i class="fas fa-microphone"></i> 🎙️ Listening...';
+            document.getElementById('voiceStatus').style.background = 'rgba(239,68,68,0.3)';
+            document.getElementById('voiceStatus').style.color = '#ef4444';
+            document.getElementById('micIcon').className = 'fas fa-stop';
+        };
+        
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById('messageInput').value = transcript;
+            sendMessage();
+        };
+        
+        recognition.onend = () => {
+            isListening = false;
+            document.getElementById('voiceStatus').innerHTML = '<i class="fas fa-microphone-slash"></i> Ready';
+            document.getElementById('voiceStatus').style.background = 'rgba(16,185,129,0.2)';
+            document.getElementById('voiceStatus').style.color = '#10b981';
+            document.getElementById('micIcon').className = 'fas fa-microphone';
+        };
+    }
+}
+
+// Add Message
+function addMessage(text, isUser = false) {
+    const messages = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.style.cssText = 'margin-bottom: 25px; display: flex; justify-content: ' + (isUser ? 'flex-end' : 'flex-start') + '; animation: slideIn 0.3s ease;';
+    
+    const bubble = document.createElement('div');
+    bubble.style.cssText = `
+        max-width: 80%; padding: 20px 25px; border-radius: ${isUser ? '25px 25px 5px 25px' : '25px 25px 25px 5px'};
+        background: ${isUser ? '#3b82f6' : '#f1f5f9'}; color: ${isUser ? 'white' : '#1e293b'};
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1); line-height: 1.6; font-weight: 500;
+    `;
+    bubble.innerHTML = text.replace(/\n/g, '<br>');
+    
+    div.appendChild(bubble);
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+// Send Message
+function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const text = input.value.trim();
+    if (!text) return;
+    
+    addMessage(text, true);
+    input.value = '';
+    
+    setTimeout(() => {
+        const response = getSmartResponse(text);
+        addMessage(response);
+    }, 600);
+}
+
+// Initialize Everything
+document.addEventListener('DOMContentLoaded', function() {
+    // Send button
+    document.getElementById('sendBtn').onclick = sendMessage;
+    
+    // Enter key
+    document.getElementById('messageInput').onkeypress = function(e) {
+        if (e.key === 'Enter') sendMessage();
+    };
+    
+    // Voice button
+    document.getElementById('voiceBtn').onclick = function() {
+        if (!recognition) {
+            alert('🎙️ Use Chrome for best voice experience!');
+            return;
+        }
+        if (isListening) recognition.stop();
+        else recognition.start();
+    };
+    
+    // Quick buttons
+    document.querySelectorAll('.quick-btn').forEach(btn => {
+        btn.onclick = function() {
+            document.getElementById('messageInput').value = this.dataset.text;
+            sendMessage();
+        };
+    });
+    
+    // Voice init
+    initVoice();
+    
+    // Welcome
+    setTimeout(() => {
+        addMessage("👋 <strong>Hello!</strong> I'm your RJS College assistant 😊<br>Try saying: 'hello', 'how are you', 'admission', 'joke', or 'time'!");
+    }, 500);
+});
+
+// Super Smooth Styles
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .quick-btn {
+        padding: 12px 20px; background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: white; border: none; border-radius: 25px; font-size: 14px; font-weight: 600;
+        cursor: pointer; transition: all 0.3s; box-shadow: 0 5px 15px rgba(59,130,246,0.3);
+    }
+    .quick-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(59,130,246,0.4); }
+    #messageInput:focus { border-color: #3b82f6 !important; box-shadow: 0 0 0 3px rgba(59,130,246,0.1) !important; }
+`;
+document.head.appendChild(style);
+</script>
+
+</body>
+</html>
